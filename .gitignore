@@ -4,5 +4,6 @@ __pycache__/
 .env
 .env.*
 /runs/
+*.log
 *.pt
 *.safetensors

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Huginn-3.5B loop-count sweep: the latent store stays at one recurrence step's cache (r_k + r_v = 2 * head_dim,
-so rho = R) while R grows. Per R: the SVD codec of rmla_huginn_lla.py scored by held-out KL and top-1 agreement
-against the uncompressed model at the same R, and the effective ranks and step curves of rmla_why_huginn.py.
+"""Measure SVD codec fidelity and K/V structure across Huginn recurrence counts.
 
-Run: CUDA_VISIBLE_DEVICES=0 python scripts/rmla_huginn_loopsweep.py --out loopsweep.json
+With r_k + r_v = 2 * head_dim, the latent store has the size of one recurrence
+step's cache. At each recurrence count, measure the effective rank, the changes
+between recurrence steps, and held-out KL and top-1 agreement with the teacher.
+
+Run with `python -m scripts.rmla_huginn_loopsweep` from the repository root.
 """
 import argparse, json, math, os, subprocess, sys, time
 
@@ -13,7 +15,18 @@ import torch
 import torch.nn.functional as F
 
 from rmla_huginn_lla import Huginn, kl_topk, load_prompts
-from rmla_why_huginn import norm_effrank
+
+
+def norm_effrank(mats):
+    """Return normalized and raw mean effective ranks for a batch of matrices."""
+    mats = mats.float()
+    centered = mats - mats.mean(dim=1, keepdim=True)
+    singular_values = torch.linalg.svdvals(centered)
+    weights = singular_values / singular_values.sum(dim=-1, keepdim=True).clamp_min(1e-12)
+    entropy = -(weights * (weights + 1e-12).log()).sum(dim=-1)
+    effective_rank = entropy.exp()
+    normalized_rank = effective_rank / min(mats.shape[1], mats.shape[2])
+    return normalized_rank.mean().item(), effective_rank.mean().item()
 
 
 def mean_se(xs):
@@ -38,7 +51,6 @@ def structure(hug, prompts, R, max_tokens, tok_sub, cap=20000):
     capped = lambda m: m[::max(1, m.shape[0] // cap)][:cap]
     out = {}
     for name, capd in (("K", kc), ("V", vc)):
-        # float16 round trip and sampling order as in rmla_why_huginn.py, so R=32 reproduces its numbers
         layers = [torch.stack([x[:, idx].reshape(-1, hug.H, hug.hd) for x in capd[l]]).to("cpu", torch.float16)
                   for l in range(hug.D)]
         loop = torch.cat([p.permute(1, 2, 0, 3).reshape(-1, R, hug.hd) for p in layers], 0)
@@ -168,7 +180,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--eval-seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--prompts", default="runs/data/calib/calib.jsonl")
-    ap.add_argument("--out", default="huginn_loopsweep.json")
+    ap.add_argument("--out", default="runs/huginn_loopsweep.json")
     ap.add_argument("--s3", default="")
     args = ap.parse_args()
     print(f"[sweep] loading {args.model} ...", flush=True)

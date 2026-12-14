@@ -20,19 +20,22 @@ The tests use synthetic tensors and run on CPU without checkpoints. The model ex
 
 The model adapters fetch Ouro and Huginn from Hugging Face and execute code from those model repositories through `trust_remote_code=True`. Use model revisions and checkpoints you trust.
 
-## Ouro
+## Quick start on Ouro
 
-Start from a local JSONL file with one prompt per row, such as `{"prompt": "Solve for x: 3x = 12.", "source": "math"}`. Supply enough prompts for separate calibration, training, and evaluation splits.
+On a CUDA machine, start from a local `prompts.jsonl` file with one prompt per row, such as `{"prompt": "Solve for x: 3x = 12.", "source": "math"}`. Supply enough distinct prompts for calibration, training, and held-out evaluation.
 
 ```sh
+python -m pip install -r requirements.txt lm-eval
 python -m scripts.build_rmla_calib --pool prompts.jsonl --out runs/data
 python -m scripts.rmla_init --codec rmla --out runs/init/lla
 python -m scripts.train_rmla --init runs/init/lla --out runs/ckpts/lla
 python -m scripts.eval_rmla --ckpt runs/ckpts/lla/best.pt --latent-decoder \
-    --tasks gsm8k --num-fewshot 5 --output runs/gsm8k.json
+    --tasks gsm8k --num-fewshot 5 --output runs/lla-gsm8k.json
+python -m scripts.eval_rmla --no-swap \
+    --tasks gsm8k --num-fewshot 5 --output runs/teacher-gsm8k.json
 ```
 
-These commands show the workflow with the scripts' defaults. Use `--model` consistently across initialization, training, and evaluation to select the model for a particular run. Calibration splits and trained codec checkpoints are generated locally.
+The two evaluations compare LLA with the uncompressed teacher on the same task. This example trains a fresh codec using the scripts' default Ouro-1.4B checkpoint and your own prompts. When selecting a different model checkpoint, pass the same `--model` to initialization, training, and both evaluations.
 
 | Workflow | Entry point |
 | --- | --- |
@@ -41,11 +44,11 @@ These commands show the workflow with the scripts' defaults. Use `--model` consi
 | On-policy rollout collection | `scripts/rmla_gen_served_rollouts.py`. Pass the generated JSONL to `train_rmla.py --completion-data`. |
 | Task evaluation and token eviction | `scripts/eval_rmla.py` |
 | Served decoding and cache capacity | `scripts/rmla_serving_bench.py` and `scripts/rmla_kv_capacity_bench.py` |
-| KV memory measurements and eviction projections | `scripts/bench_rmla.py` and `scripts/rmla_compose_evict.py` |
+| KV cache memory measurements | `scripts/bench_rmla.py` |
 | Key/value structure and compression baselines | `scripts/rmla_kv_probe.py` and `scripts/rmla_baselines_probe.py` |
 | Huginn training, evaluation, and recurrence sweep | `scripts/rmla_huginn_lla.py`, `scripts/rmla_huginn_eval.py`, `scripts/rmla_huginn_gen_eval.py`, and `scripts/rmla_huginn_loopsweep.py` |
 
-Historical run outputs, model weights, and the paper's original prompt pool are outside this source release. The examples can be run with a user-supplied prompt pool.
+Keep generated datasets, checkpoints, and evaluation outputs under `runs/`. Git ignores that directory.
 
 ## Citation
 

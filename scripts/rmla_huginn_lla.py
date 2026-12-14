@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""MINIMAL trained LLA proof-point on a SECOND looped-LM family: Huginn-3.5B
-(tomg-group-umd/huginn-0125). Existence proof that the cross-loop latent KV codec (the SAME
-architecture-agnostic `CrossLoopLatentKV` we use for Ouro) actually TRAINS and retains fidelity on
-a different recurrent architecture with up to R=32 loops -- not just that the mechanism (loop
-low-rank / convergence, see rmla_why_huginn.py) is present.
+"""Train and evaluate a cross-loop KV codec on Huginn-3.5B.
+
+Use `rmla_huginn_loopsweep.py` to measure KV structure and SVD codec fidelity
+across recurrence counts.
 
 Self-contained (does NOT use the Ouro-coupled swap.py / cached_decode.py). Huginn uses a fused
 `Wqkv` (q|k|v concatenated) inside `transformer.core_block` (4 layers) iterated R times; we:

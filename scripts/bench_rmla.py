@@ -1,4 +1,4 @@
-"""STEP 5 — rMLA efficiency sweep (branch jon/rmla). Produces the Fig-2 data.
+"""Measure Ouro prefill and decode efficiency across context lengths.
 
 The headline rMLA win is KV-cache MEMORY: the teacher caches 2·T·H·head_dim scalars
 per token per layer (every loop's K and V); rMLA caches one latent per axis, (r_k+r_v)·H
