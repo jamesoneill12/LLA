@@ -46,3 +46,16 @@ These commands show the workflow with the scripts' defaults. Use `--model` consi
 | Huginn training, evaluation, and recurrence sweep | `scripts/rmla_huginn_lla.py`, `scripts/rmla_huginn_eval.py`, `scripts/rmla_huginn_gen_eval.py`, and `scripts/rmla_huginn_loopsweep.py` |
 
 Historical run outputs, model weights, and the paper's original prompt pool are outside this source release. The examples can be run with a user-supplied prompt pool.
+
+## Citation
+
+If you use this code in your research, please cite the paper.
+
+```bibtex
+@inproceedings{oneill2027looped,
+  author    = {O'Neill, James and Reid, Fergal},
+  title     = {Looped Latent Attention: Cross-Loop {KV} Compression for Looped Transformers},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
+```
